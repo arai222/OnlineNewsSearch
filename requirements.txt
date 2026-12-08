@@ -1,0 +1,12 @@
+# instead of using pip install, we can use this requirements.txt file 
+# to install all dependencies at once by running:
+# pip install -r requirements.txt in terminal 
+
+requests # downloads all the articles from the web
+beautifulsoup4 # strips the HTML tags from the articles
+scikit-learn # provides TF-IDF vectorizer and cosine similarity functions
+rank-bm25 # provides BM25 ranking algorithm for document retrieval
+sentence-transformers # provides pre-trained models for generating sentence embeddings
+numpy # handles numerical operations and array manipulations
+streamlit # creates a web application for the search engine using python
+
