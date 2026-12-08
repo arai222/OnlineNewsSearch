@@ -1,10 +1,13 @@
-"""Step 1: Download the latest 2,000 OnlineKhabar English articles (20 pages x 100)."""
-import json, time, requests
+# Downloading the latest 2,000 OnlineKhabar English articles (20 pages x 100)
+import json
+import time
+import requests
 from pathlib import Path
 
 URL = ("https://english.onlinekhabar.com/wp-json/wp/v2/posts"
        "?per_page=100&page={page}&_fields=id,date,link,title,content")
 OUT = Path("data/articles_raw.jsonl")
+
 
 def main():
     OUT.parent.mkdir(exist_ok=True)
@@ -30,11 +33,13 @@ def main():
                          "title": p["title"]["rendered"],
                          "content": p["content"]["rendered"]})
         print(f"page {page}: total {len(rows)} articles")
-        time.sleep(1)  # be polite to the server
+        # waiting a second between requests to avoid overwhelming the server
+        time.sleep(1)
     with OUT.open("w", encoding="utf-8") as f:
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     print(f"Saved {len(rows)} articles to {OUT}")
+
 
 if __name__ == "__main__":
     main()

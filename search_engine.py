@@ -1,5 +1,7 @@
-"""Steps 2-4: text preparation, indexing (TF-IDF, BM25, embeddings, hybrid), retrieval + snippets."""
-import html, json, re
+# text preparation, indexing (TF-IDF, BM25, embeddings, hybrid), retrieval + snippets
+import html
+import json
+import re
 from pathlib import Path
 import numpy as np
 from bs4 import BeautifulSoup
@@ -11,14 +13,25 @@ EMB = Path("data/embeddings.npy")
 MODEL_NAME = "all-MiniLM-L6-v2"   # free, small, good for English
 METHODS = ["tfidf", "bm25", "semantic", "hybrid"]
 
-# ---------- Step 2: text preparation ----------
+# text preparation
+
+# uses beautiful soup to strip HTML tags and collapses extra spaces into a clean plained text
+
+
 def strip_html(raw: str) -> str:
     text = BeautifulSoup(raw, "html.parser").get_text(" ")
     return re.sub(r"\s+", " ", html.unescape(text)).strip()
 
+# tokenization and stop-word removal for TF-IDF and BM25
+
+
 def tokenize(text: str):
     """Lowercase + stop-word removal. Used for TF-IDF and BM25 only."""
     return [t for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in ENGLISH_STOP_WORDS]
+
+# loading the data and cleaning them line by lune
+# renaming the "content" field to "text" and returning a list of articles with cleaned text and title
+
 
 def load_articles():
     arts = []
@@ -31,7 +44,11 @@ def load_articles():
             arts.append(a)
     return arts
 
-# ---------- Snippets ----------
+#  Snippets
+
+# snippet generation: find the sentence with the most query tokens, and add the next sentence if it fits within the width limit
+
+
 def make_snippet(text: str, query: str, width: int = 260) -> str:
     q = set(tokenize(query))
     sents = re.split(r"(?<=[.!?])\s+", text)
@@ -44,7 +61,9 @@ def make_snippet(text: str, query: str, width: int = 260) -> str:
         snippet += " " + sents[best + 1]
     return snippet[:width].rstrip() + ("…" if len(snippet) > width else "")
 
-# ---------- Steps 3-4: index + retrieval ----------
+# index + retrieval
+
+
 class SearchEngine:
     def __init__(self, rrf_k: int = 60, pool: int = 100):
         self.articles = load_articles()
@@ -52,16 +71,18 @@ class SearchEngine:
         docs = [a["title"] + ". " + a["text"] for a in self.articles]
         self.tokens = [tokenize(d) for d in docs]
 
-        # Sparse #1: TF-IDF (cosine similarity)
-        self.tfidf = TfidfVectorizer(analyzer=lambda x: x)  # we pass tokens directly
+        # TF-IDF (cosine similarity)
+        self.tfidf = TfidfVectorizer(
+            analyzer=lambda x: x)  # we pass tokens directly
         self.tfidf_mat = self.tfidf.fit_transform(self.tokens)
 
-        # Sparse #2: BM25
+        # BM25
         self.bm25 = BM25Okapi(self.tokens)
 
-        # Dense: sentence embeddings (title + first ~200 words fits the model's window)
+        # sentence embeddings (title + first ~200 words fits the model's window)
         self._model = None
-        short = [a["title"] + ". " + " ".join(a["text"].split()[:200]) for a in self.articles]
+        short = [a["title"] + ". " +
+                 " ".join(a["text"].split()[:200]) for a in self.articles]
         if EMB.exists() and np.load(EMB).shape[0] == len(short):
             self.emb = np.load(EMB)
         else:
@@ -96,7 +117,8 @@ class SearchEngine:
             for m in ("bm25", "semantic"):
                 s = self._scores(query, m)
                 for rank, idx in enumerate(np.argsort(-s)[: self.pool], start=1):
-                    fused[idx] = fused.get(idx, 0.0) + 1.0 / (self.rrf_k + rank)
+                    fused[idx] = fused.get(idx, 0.0) + \
+                        1.0 / (self.rrf_k + rank)
             top = sorted(fused.items(), key=lambda x: -x[1])[:k]
         else:
             s = self._scores(query, method)
@@ -108,6 +130,7 @@ class SearchEngine:
                         "date": a["date"][:10], "score": round(float(score), 4),
                         "snippet": make_snippet(a["text"], query)})
         return out
+
 
 if __name__ == "__main__":
     import sys
